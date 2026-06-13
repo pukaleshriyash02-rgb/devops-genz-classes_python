@@ -1,0 +1,32 @@
+stages:
+  - deploy
+
+deploy_flask:
+  stage: deploy
+
+  image: ubuntu:24.04
+
+  before_script:
+    - apt-get update
+    - apt-get install -y ansible openssh-client
+
+    - mkdir -p ~/.ssh
+
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+
+    - ssh-keyscan -H $VM01_HOST >> ~/.ssh/known_hosts
+
+    - |
+      cat > inventory.ini << EOF
+      [webservers]
+      vm01 ansible_host=$VM01_HOST
+
+      [webservers:vars]
+      ansible_user=$VM01_USER
+      ansible_ssh_private_key_file=~/.ssh/id_ed25519
+      EOF
+
+  script:
+    - ansible -i inventory.ini webservers -m ping
+    - ansible-playbook -i inventory.ini deploy.yml
